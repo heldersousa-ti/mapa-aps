@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mapa de APs · UNIFAN TI</title>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<script src="config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <style>
 :root{--brand:#0f2d5c;--brand2:#17407f;--accent:#00a3a1;--bg:#f2f5f9;--card:#fff;--ink:#16202e;--mute:#5b6878;--line:#dbe2ec;--warn:#e0a21b;--off:#d6403a;--r:10px}
@@ -132,7 +133,7 @@ dialog::backdrop{background:#0008}dialog h3{margin-top:0;color:var(--brand)}
 <script>
 /* ====== CONFIGURAÇÃO ======
  API_URL: endereço do Apps Script publicado (passo a passo no guia). Vazio = modo leitura com aps.csv e posicoes.csv. */
-const CONFIG={API_URL:"",PLANTAS_DIR:"plantas/",POLL_S:15};
+const CONFIG=Object.assign({API_URL:"",PLANTAS_DIR:"plantas/",POLL_S:15},window.CONFIG_USER||{}); /* o endereço fica no arquivo config.js */
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const COLS=["ponto","id","predio","andar","local","mac"];
@@ -188,9 +189,10 @@ function filtered(){const q=norm($("#q").value),p=$("#fPredio").value,a=$("#fAnd
 
 /* ---- render ---- */
 function render(){const f=filtered();
+ if(!CONFIG.API_URL){const bn=$("#banner");bn.style.display="block";bn.textContent="ATENÇÃO: endereço da planilha (API_URL) não configurado no arquivo config.js. Exibindo apenas os arquivos de teste aps.csv e posicoes.csv.";}
  const dup=new Set(aps.map(d=>d.id).filter((x,i,a)=>x&&!/^S\/?N$/i.test(x)&&a.indexOf(x)!=i));
  $("#kpis").innerHTML=[[f.length,"APs encontrados"],[aps.length,"APs no total"],[new Set(f.map(d=>d.predio)).size,"prédios"],[f.filter(semId).length,"sem ID"],[f.filter(d=>!d.mac).length,"sem MAC"],[f.filter(d=>!hasPos(d)).length,"sem posição"]].map(([n,l])=>`<div class="kpi"><b>${n}</b><span>${l}</span></div>`).join("");
- const b=$("#banner");if(dup.size){b.style.display="block";b.textContent="Atenção: ID repetido em mais de um AP: "+[...dup].join(", ")}else b.style.display="none";
+ const b=$("#banner");if(!CONFIG.API_URL){}else if(dup.size){b.style.display="block";b.textContent="Atenção: ID repetido em mais de um AP: "+[...dup].join(", ")}else b.style.display="none";
  const ed=$("#edit").checked&&canWrite();$("#add").hidden=!ed;
  $("#editHint").textContent=CONFIG.API_URL?(key?"Permite adicionar, alterar, mover e excluir APs. As mudanças vão direto para a planilha.":"Digite a senha para editar."):"Edição indisponível: configure o API_URL (veja o guia).";
  renderFloors(f);renderPlan(f);renderTable(f);renderReport(f)}
