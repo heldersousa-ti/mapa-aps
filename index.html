@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa de APs · UNIFAN TI</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+:root{--brand:#0f2d5c;--brand2:#17407f;--accent:#00a3a1;--bg:#f2f5f9;--card:#fff;--ink:#16202e;--mute:#5b6878;--line:#dbe2ec;--warn:#e0a21b;--off:#d6403a;--r:10px}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 "Source Sans 3",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+h1,h2,h3,.brand{font-family:Sora,system-ui,sans-serif}
+header{background:var(--brand);color:#fff;display:flex;align-items:center;gap:16px;padding:12px 24px;flex-wrap:wrap}
+.brand{font-size:22px;font-weight:700;letter-spacing:.5px;display:flex;align-items:center;gap:10px}
+.brand img{height:36px}.brand i{width:10px;height:28px;background:var(--accent);border-radius:3px;display:inline-block}
+header small{opacity:.75}
+.sync{margin-left:auto;font-size:13px;display:flex;align-items:center;gap:8px}
+.dot{width:9px;height:9px;border-radius:50%;background:#3ddc84}.dot.err{background:var(--off)}
+.kpis{display:flex;gap:12px;padding:14px 24px 0;flex-wrap:wrap}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:8px 16px;min-width:120px}
+.kpi b{font:700 22px Sora;display:block;color:var(--brand)}.kpi span{color:var(--mute);font-size:13px}
+main{display:grid;grid-template-columns:280px 1fr;gap:16px;padding:16px 24px 32px}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+aside,.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+aside h3{margin:0 0 6px;font-size:15px;color:var(--brand)}
+label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
+input,select,button,textarea{font:inherit}
+input[type=search],input[type=text],select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.chk{display:flex;gap:8px;align-items:center;margin-top:10px;color:var(--ink);font-size:14px}
+button{cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 12px}
+button:hover{border-color:var(--accent)}
+.btn{background:var(--brand);color:#fff;border-color:var(--brand)}.btn:hover{background:var(--brand2)}
+.danger{color:var(--off);border-color:var(--off)}
+.tabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin-bottom:14px}
+.tab{border:0;background:none;padding:10px 16px;font-weight:600;color:var(--mute);border-bottom:3px solid transparent;margin-bottom:-2px;border-radius:0}
+.tab.on{color:var(--brand);border-color:var(--accent)}
+.floors{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.floor{padding:6px 12px;border-radius:20px;font-size:14px}.floor.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.plan-wrap{display:grid;grid-template-columns:1fr 270px;gap:14px}
+@media(max-width:1100px){.plan-wrap{grid-template-columns:1fr}}
+.viewer{border:1px solid var(--line);border-radius:var(--r);overflow:auto;max-height:72vh;background:#e8edf4}
+.stage{position:relative;width:100%}.stage canvas{width:100%;display:block;background:#fff}
+.mk{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px #0007;padding:0;background:var(--accent)}
+.mk.sn{background:var(--warn)}
+.mk.sel{width:28px;height:28px;margin:-14px 0 0 -14px;z-index:5;background:var(--off);animation:pulse 1.4s ease-out 3}
+@keyframes pulse{0%{box-shadow:0 0 0 0 #d6403acc}100%{box-shadow:0 0 0 24px #d6403a00}}
+@media(prefers-reduced-motion:reduce){.mk.sel{animation:none}}
+.tools{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.detail dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:14px}
+.detail dt{color:var(--mute)}.detail dd{margin:0;word-break:break-word}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{background:#eef2f8;color:var(--brand);position:sticky;top:0;cursor:pointer;white-space:nowrap}
+tbody tr{cursor:pointer}tbody tr:hover{background:#f3f9f9}.tbl{overflow:auto;max-height:72vh}
+.empty{padding:26px;text-align:center;color:var(--mute)}.hint{font-size:13px;color:var(--mute);margin:6px 0}
+.banner{background:#fff7e0;border:1px solid var(--warn);border-radius:8px;padding:8px 12px;margin-bottom:10px;display:none}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--brand);color:#fff;padding:10px 18px;border-radius:8px;display:none;z-index:99}
+dialog{border:0;border-radius:var(--r);padding:20px;width:min(420px,92vw);box-shadow:0 10px 40px #0005}
+dialog::backdrop{background:#0008}dialog h3{margin-top:0;color:var(--brand)}
+.row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+#report h2{color:var(--brand);margin:0 0 4px}#report h3{margin:18px 0 6px;font-size:16px}
+@media print{header,.kpis,aside,.tabs,.rep-types,.noprint,#toast{display:none!important}main{display:block;padding:0}.panel{border:0}body{background:#fff}.tab-pane:not(#t-rel){display:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><img src="logo.png" alt="" onerror="this.remove()"><i></i>UNIFAN</div>
+  <small>Centro Universitário Nobre · Mapa de APs do setor de TI</small>
+  <div class="sync"><span class="dot" id="dot"></span><span id="syncTxt">Carregando…</span><button id="refresh">Atualizar</button></div>
+</header>
+<div class="kpis" id="kpis"></div>
+
+<main>
+<aside>
+  <h3>Pesquisar APs</h3>
+  <label for="q">Busca livre (ID, ponto, localização, MAC)</label>
+  <input type="search" id="q" placeholder="Ex.: 033, P12, biblioteca, F0:9F">
+  <label for="fPredio">Prédio</label><select id="fPredio"></select>
+  <label for="fAndar">Andar</label><select id="fAndar"></select>
+  <label for="fLocal">Localização</label><select id="fLocal"></select>
+  <label class="chk"><input type="checkbox" id="fSemId"> Só APs sem ID (S/N)</label>
+  <label class="chk"><input type="checkbox" id="fSemMac"> Só APs sem MAC</label>
+  <label class="chk"><input type="checkbox" id="fSemPos"> Só APs sem posição na planta</label>
+  <p><button id="clear">Limpar filtros</button></p>
+  <hr style="border:0;border-top:1px solid var(--line)">
+  <label class="chk"><input type="checkbox" id="edit"> Modo de edição</label>
+  <p class="hint" id="editHint">Permite adicionar, alterar, mover e excluir APs. As mudanças vão direto para a planilha.</p>
+  <button class="btn" id="add" hidden>+ Novo AP</button>
+</aside>
+
+<section class="panel">
+  <div class="banner" id="banner"></div>
+  <div class="tabs"><button class="tab on" data-t="planta">Planta</button><button class="tab" data-t="lista">Lista</button><button class="tab" data-t="rel">Relatórios</button></div>
+
+  <div class="tab-pane" id="t-planta">
+    <div class="floors" id="floors"></div>
+    <div class="plan-wrap">
+      <div>
+        <div class="tools noprint"><button id="zo">−</button><button id="zi">+</button><button id="zr">Ajustar</button>
+          <span class="hint" style="margin:0 0 0 8px"><span style="color:var(--accent)">●</span> com ID &nbsp;<span style="color:var(--warn)">●</span> sem ID (S/N) &nbsp;<span style="color:var(--off)">●</span> selecionado</span></div>
+        <div class="viewer"><div class="stage" id="stage"></div></div>
+        <p class="hint" id="planHint"></p>
+      </div>
+      <div class="detail" id="detail"></div>
+    </div>
+  </div>
+  <div class="tab-pane" id="t-lista" hidden><div class="tbl" id="tbl"></div></div>
+  <div class="tab-pane" id="t-rel" hidden>
+    <div class="floors rep-types" id="repTypes"></div>
+    <div class="tools noprint"><button class="btn" id="rPrint">Imprimir / salvar PDF</button><button id="rCsv">Baixar planilha (CSV)</button></div>
+    <p class="hint noprint">Os relatórios respeitam os filtros ao lado.</p>
+    <div id="report"></div>
+  </div>
+</section>
+</main>
+
+<dialog id="dlgKey"><h3>Acesso do TI</h3><label for="kIn">Senha de acesso</label><input type="password" id="kIn" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:8px"><p class="hint" id="kErr"></p><div class="row"><button class="btn" id="kOk">Entrar</button></div></dialog>
+<dialog id="dlgAp"><h3 id="apTitle">Novo AP</h3>
+  <label for="aId">ID (deixe vazio se for S/N)</label><input type="text" id="aId">
+  <label for="aPredio">Prédio</label><input type="text" id="aPredio" list="dlPredio"><datalist id="dlPredio"></datalist>
+  <label for="aAndar">Andar</label><input type="text" id="aAndar" list="dlAndar"><datalist id="dlAndar"></datalist>
+  <label for="aLocal">Localização</label><input type="text" id="aLocal">
+  <label for="aMac">MAC</label><input type="text" id="aMac" placeholder="AA:BB:CC:DD:EE:FF">
+  <p class="hint" id="aHint"></p>
+  <div class="row"><button id="aCancel">Cancelar</button><button class="btn" id="aOk">Salvar</button></div></dialog>
+<dialog id="dlgDel"><h3>Excluir AP</h3><p id="delTxt"></p><div class="row"><button id="dCancel">Cancelar</button><button class="btn danger" id="dOk" style="background:var(--off);color:#fff">Excluir</button></div></dialog>
+<div id="toast"></div>
+
+<script>
+/* ====== CONFIGURAÇÃO ======
+ API_URL: endereço do Apps Script publicado (passo a passo no guia). Vazio = modo leitura com aps.csv e posicoes.csv. */
+const CONFIG={API_URL:"https://script.google.com/macros/s/AKfycbxqC5ohdlNsI0WngsjgMX__nTZPaizyWktNkQanfs3r79nJclS32hrYN1Cocl4oXSlY/exec",PLANTAS_DIR:"plantas/",POLL_S:15};
+
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const COLS=["ponto","id","predio","andar","local","mac"];
+const LABEL={ponto:"Ponto",id:"ID",predio:"Prédio",andar:"Andar",local:"Localização",mac:"MAC"};
+let aps=[],pos={},raw="",floor=null,sel=null,zoom=1,sortK="ponto",sortD=1,rType="geral",key=localStorage.getItem("unifan_chave")||"",mode=null,editing=null;
+const canWrite=()=>!!CONFIG.API_URL&&!!key;
+const norm=s=>(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+const slug=s=>(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+const cmp=(a,b)=>String(a||"").localeCompare(String(b||""),"pt-BR",{numeric:true});
+const andarOrd=a=>/T[ÉE]RREO/i.test(a)?0:parseInt(a)||99;
+const semId=d=>!d.id||/^S\/?N$/i.test(d.id);
+const planFile=a=>(/T[ÉE]RREO/i.test(a)?"terreo":(parseInt(a)||slug(a))+"-andar")+".pdf";
+const hasPos=a=>pos[a.ponto]&&!isNaN(pos[a.ponto].x);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(t._t);t._t=setTimeout(()=>t.style.display="none",3500)}
+
+/* ---- dados ---- */
+function parseCSV(t){const rows=[];let r=[],c="",q=false;t=t.replace(/^\uFEFF/,"");
+ for(let i=0;i<t.length;i++){const ch=t[i];
+  if(q){if(ch=='"'){if(t[i+1]=='"'){c+='"';i++}else q=false}else c+=ch}
+  else if(ch=='"')q=true;else if(ch==","){r.push(c);c=""}
+  else if(ch=="\n"||ch=="\r"){if(ch=="\r"&&t[i+1]=="\n")i++;r.push(c);c="";if(r.some(x=>x.trim()))rows.push(r);r=[]}else c+=ch}
+ if(c||r.length){r.push(c);rows.push(r)}return rows.slice(1)}
+async function fetchData(){
+ if(!CONFIG.API_URL){const[a,p]=await Promise.all([fetch("aps.csv").then(r=>r.text()),fetch("posicoes.csv").then(r=>r.text())]);
+  const pp={};parseCSV(p).forEach(r=>pp[r[0]]={x:+r[1],y:+r[2]});
+  return{aps:parseCSV(a).map(r=>({ponto:r[0],id:r[1],predio:r[2],andar:r[3],local:r[4],mac:r[5]})),pos:pp}}
+ const r=await fetch(`${CONFIG.API_URL}?chave=${encodeURIComponent(key)}&t=${Date.now()}`);return r.json()}
+async function load(manual){
+ try{const d=await fetchData();
+  if(d.erro){if(d.erro=="senha"){askKey("Senha incorreta.");return}throw 0}
+  const s=JSON.stringify(d);
+  if(s!==raw){const first=raw==="";raw=s;aps=d.aps;pos=d.pos;fillFilters();render();if(!first&&!manual)toast("Dados atualizados pela planilha")}
+  else if(manual)toast("Já está atualizado");
+  $("#dot").className="dot";$("#syncTxt").textContent=(CONFIG.API_URL?"Planilha":"Somente leitura (arquivos CSV)")+" · "+new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit",second:"2-digit"})
+ }catch(e){$("#dot").className="dot err";$("#syncTxt").textContent="Sem conexão com a planilha"}}
+async function api(body){try{const r=await fetch(CONFIG.API_URL,{method:"POST",body:JSON.stringify({chave:key,...body})});const d=await r.json();
+  if(d.erro){toast("Erro: "+d.erro);return null}await load(true);return d}catch(e){toast("Não foi possível salvar. Verifique a conexão.");return null}}
+function askKey(msg){$("#kErr").textContent=msg||"";$("#dlgKey").showModal()}
+$("#kOk").onclick=()=>{key=$("#kIn").value.trim();localStorage.setItem("unifan_chave",key);$("#dlgKey").close();raw="";load()};
+$("#kIn").onkeydown=e=>{if(e.key=="Enter")$("#kOk").click()};
+
+/* ---- filtros ---- */
+const uniq=k=>[...new Set(aps.map(d=>d[k]).filter(Boolean))].sort((a,b)=>k=="andar"?andarOrd(a)-andarOrd(b):cmp(a,b));
+function fillSel(id,k,all){const s=$(id),v=s.value;s.innerHTML=`<option value="">${all}</option>`+uniq(k).map(x=>`<option>${esc(x)}</option>`).join("");s.value=v}
+function fillFilters(){fillSel("#fPredio","predio","Todos os prédios");fillSel("#fAndar","andar","Todos os andares");fillSel("#fLocal","local","Todas as localizações");
+ $("#dlPredio").innerHTML=uniq("predio").map(x=>`<option>${esc(x)}`).join("");$("#dlAndar").innerHTML=uniq("andar").map(x=>`<option>${esc(x)}`).join("")}
+function filtered(){const q=norm($("#q").value),p=$("#fPredio").value,a=$("#fAndar").value,l=$("#fLocal").value,si=$("#fSemId").checked,sm=$("#fSemMac").checked,sp=$("#fSemPos").checked;
+ return aps.filter(d=>(!p||d.predio==p)&&(!a||d.andar==a)&&(!l||d.local==l)&&(!si||semId(d))&&(!sm||!d.mac)&&(!sp||!hasPos(d))&&(!q||norm(COLS.map(k=>d[k]).join(" ")).includes(q)))}
+
+/* ---- render ---- */
+function render(){const f=filtered();
+ const dup=new Set(aps.map(d=>d.id).filter((x,i,a)=>x&&!/^S\/?N$/i.test(x)&&a.indexOf(x)!=i));
+ $("#kpis").innerHTML=[[f.length,"APs encontrados"],[aps.length,"APs no total"],[new Set(f.map(d=>d.predio)).size,"prédios"],[f.filter(semId).length,"sem ID"],[f.filter(d=>!d.mac).length,"sem MAC"],[f.filter(d=>!hasPos(d)).length,"sem posição"]].map(([n,l])=>`<div class="kpi"><b>${n}</b><span>${l}</span></div>`).join("");
+ const b=$("#banner");if(dup.size){b.style.display="block";b.textContent="Atenção: ID repetido em mais de um AP: "+[...dup].join(", ")}else b.style.display="none";
+ const ed=$("#edit").checked&&canWrite();$("#add").hidden=!ed;
+ $("#editHint").textContent=CONFIG.API_URL?(key?"Permite adicionar, alterar, mover e excluir APs. As mudanças vão direto para a planilha.":"Digite a senha para editar."):"Edição indisponível: configure o API_URL (veja o guia).";
+ renderFloors(f);renderPlan(f);renderTable(f);renderReport(f)}
+function renderFloors(f){const m=new Map();f.forEach(d=>m.set(d.andar,(m.get(d.andar)||0)+1));
+ const ks=[...m.keys()].sort((a,b)=>andarOrd(a)-andarOrd(b));if(!ks.includes(floor))floor=ks[0]||null;
+ $("#floors").innerHTML=ks.length?ks.map(k=>`<button class="floor ${k==floor?"on":""}" data-k="${esc(k)}">${esc(k)} (${m.get(k)})</button>`).join(""):'<div class="empty">Nenhum AP com esses filtros.</div>'}
+$("#floors").onclick=e=>{const b=e.target.closest(".floor");if(b){floor=b.dataset.k;mode=null;render()}};
+
+let pdfCache={},drawTok=0,curUrl="";
+async function drawPdf(url,cv){const tok=++drawTok,ctx=cv.getContext("2d");
+ try{pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  const doc=await(pdfCache[url]=pdfCache[url]||pdfjsLib.getDocument(url).promise),pg=await doc.getPage(1),vp=pg.getViewport({scale:2});
+  if(tok!=drawTok)return true;cv.width=vp.width;cv.height=vp.height;await pg.render({canvasContext:ctx,viewport:vp}).promise;return true}
+ catch(e){delete pdfCache[url];cv.width=1800;cv.height=1272;ctx.fillStyle="#fff";ctx.fillRect(0,0,1800,1272);ctx.fillStyle="#8a96a6";ctx.font="34px sans-serif";ctx.textAlign="center";ctx.fillText("Planta não encontrada: "+url.split("/").pop(),900,636);return false}}
+async function renderPlan(f){const st=$("#stage");if(!floor){st.innerHTML="";return}
+ const aps_=f.filter(d=>d.andar==floor),url=CONFIG.PLANTAS_DIR+planFile(floor);
+ if(url!==curUrl||!st.querySelector("canvas")){curUrl=url;st.innerHTML='<canvas></canvas><div class="mks"></div>';const ok=await drawPdf(url,st.querySelector("canvas"));
+  $("#planHint").textContent=ok?"":`Coloque o PDF em "${url}" para exibir a planta.`}
+ st.style.width=zoom*100+"%";
+ st.querySelector(".mks").innerHTML=aps_.filter(hasPos).map(d=>`<button class="mk ${semId(d)?"sn":""} ${sel==d.ponto?"sel":""}" style="left:${pos[d.ponto].x}%;top:${pos[d.ponto].y}%" data-p="${esc(d.ponto)}" title="${esc(d.id||"S/N")} · ${esc(d.local)}" aria-label="AP ${esc(d.id||d.ponto)}"></button>`).join("");
+ const n=aps_.filter(d=>!hasPos(d)).length;
+ $("#planHint").textContent+=(n?` ${n} AP(s) deste andar sem posição na planta.`:"")+(mode?" Clique na planta para posicionar o AP "+mode.ponto+".":"");
+ renderDetail()}
+$("#stage").onclick=async e=>{const b=e.target.closest(".mk");
+ if(b&&!mode){sel=b.dataset.p;renderPlan(filtered());return}
+ if(mode&&canWrite()){const r=e.currentTarget.getBoundingClientRect(),x=+((e.clientX-r.left)/r.width*100).toFixed(2),y=+((e.clientY-r.top)/r.height*100).toFixed(2),p=mode.ponto;mode=null;
+  const d=await api({acao:"mover",ponto:p,x,y});if(d)toast("Posição salva na planilha")}};
+
+function renderDetail(){const d=aps.find(x=>x.ponto==sel),el=$("#detail"),ed=$("#edit").checked&&canWrite();
+ if(!d){el.innerHTML='<div class="empty">Clique em um AP na planta ou na lista.</div>';return}
+ el.innerHTML=`<h3 style="margin:0 0 8px">AP ${esc(d.id||"S/N")}</h3><dl>`+COLS.filter(k=>k!="id").map(k=>`<dt>${LABEL[k]}</dt><dd>${esc(d[k])||"—"}</dd>`).join("")+`</dl>
+ <div class="acts"><button id="cpLink">Copiar link</button>`+(ed?`<button id="bEdit">Editar</button><button id="bMove">${hasPos(d)?"Mover":"Posicionar"}</button><button class="danger" id="bDel">Excluir</button>`:"")+"</div>";
+ $("#cpLink").onclick=()=>navigator.clipboard.writeText(location.href.split("#")[0]+"#ap="+encodeURIComponent(d.ponto)).then(()=>toast("Link copiado"));
+ if(ed){$("#bEdit").onclick=()=>openAp(d);$("#bMove").onclick=()=>{mode={ponto:d.ponto};toast("Clique na planta para posicionar");renderPlan(filtered())};
+  $("#bDel").onclick=()=>{$("#delTxt").textContent=`Excluir o AP ${d.id||"S/N"} (${d.ponto}) da planilha e da planta?`;$("#dlgDel").showModal();$("#dOk").onclick=async()=>{$("#dlgDel").close();if(await api({acao:"excluir",ponto:d.ponto})){sel=null;toast("AP excluído")}}}}}
+$("#dCancel").onclick=()=>$("#dlgDel").close();
+
+/* ---- cadastro ---- */
+function openAp(d){editing=d||null;$("#apTitle").textContent=d?"Editar AP "+d.ponto:"Novo AP";
+ $("#aId").value=d?.id||"";$("#aPredio").value=d?.predio||$("#fPredio").value||"";$("#aAndar").value=d?.andar||floor||"";$("#aLocal").value=d?.local||"";$("#aMac").value=d?.mac||"";
+ $("#aHint").textContent=d?"":"Depois de salvar, clique na planta para posicionar o AP.";$("#dlgAp").showModal()}
+$("#add").onclick=()=>openAp(null);$("#aCancel").onclick=()=>$("#dlgAp").close();
+$("#aOk").onclick=async()=>{const body={acao:"salvar",ponto:editing?.ponto,id:$("#aId").value.trim(),predio:$("#aPredio").value.trim(),andar:$("#aAndar").value.trim(),local:$("#aLocal").value.trim(),mac:$("#aMac").value.trim().toUpperCase()};
+ if(!body.predio||!body.andar){toast("Informe prédio e andar");return}
+ $("#dlgAp").close();const d=await api(body);if(d){sel=d.ponto;if(body.andar)floor=body.andar;toast("Salvo na planilha");if(!editing){mode={ponto:d.ponto};render();toast("Agora clique na planta para posicionar o AP")}}};
+$("#edit").onchange=()=>{if(CONFIG.API_URL&&!key&&$("#edit").checked)askKey();mode=null;render()};
+
+/* ---- lista ---- */
+function renderTable(f){f=[...f].sort((a,b)=>cmp(a[sortK],b[sortK])*sortD);
+ $("#tbl").innerHTML=f.length?`<table><thead><tr>${COLS.map(k=>`<th data-k="${k}">${LABEL[k]}${k==sortK?(sortD>0?" ▲":" ▼"):""}</th>`).join("")}<th>Planta</th></tr></thead><tbody>`+f.map(d=>`<tr data-p="${esc(d.ponto)}">${COLS.map(k=>`<td>${esc(d[k])}</td>`).join("")}<td>${hasPos(d)?"✔":"—"}</td></tr>`).join("")+"</tbody></table>":'<div class="empty">Nenhum AP encontrado.</div>'}
+$("#tbl").onclick=e=>{const th=e.target.closest("th[data-k]"),tr=e.target.closest("tr[data-p]");
+ if(th){sortD=sortK==th.dataset.k?-sortD:1;sortK=th.dataset.k;renderTable(filtered())}else if(tr)goAP(tr.dataset.p)};
+function goAP(p){const d=aps.find(x=>x.ponto==p||x.id==p);if(!d)return;sel=d.ponto;floor=d.andar;mode=null;tab("planta");render()}
+
+/* ---- relatórios ---- */
+const REPS={geral:["Lista geral de APs"],predio:["APs por prédio","predio"],andar:["APs por andar","andar"],pa:["APs por prédio e andar","pa"],local:["APs por localização","local"],semid:["APs sem ID (S/N)"],semmac:["APs sem MAC"],sempos:["APs sem posição na planta"]};
+$("#repTypes").innerHTML=Object.entries(REPS).map(([k,v])=>`<button class="floor ${k==rType?"on":""}" data-r="${k}">${v[0]}</button>`).join("");
+$("#repTypes").onclick=e=>{const b=e.target.closest("[data-r]");if(!b)return;rType=b.dataset.r;$$("#repTypes button").forEach(x=>x.classList.toggle("on",x==b));renderReport(filtered())};
+const repRows=f=>rType=="semid"?f.filter(semId):rType=="semmac"?f.filter(d=>!d.mac):rType=="sempos"?f.filter(d=>!hasPos(d)):f;
+const tableOf=rows=>`<table><thead><tr>${COLS.map(k=>`<th>${LABEL[k]}</th>`).join("")}</tr></thead><tbody>${rows.map(d=>`<tr>${COLS.map(k=>`<td>${esc(d[k])}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+function renderReport(f){const rows=repRows(f),g=REPS[rType][1];
+ let h=`<h2>${REPS[rType][0]}</h2><p class="hint">UNIFAN · Setor de TI · gerado em ${new Date().toLocaleString("pt-BR")} · ${rows.length} AP(s)</p>`;
+ if(!rows.length)h+='<div class="empty">Nenhum AP para este relatório.</div>';
+ else if(!g)h+=tableOf([...rows].sort((a,b)=>cmp(a.predio,b.predio)||andarOrd(a.andar)-andarOrd(b.andar)||cmp(a.id,b.id)));
+ else{const m=new Map(),key_=d=>g=="pa"?d.predio+" — "+d.andar:d[g]||"(vazio)";rows.forEach(d=>{const k=key_(d);(m.get(k)||m.set(k,[]).get(k)).push(d)});
+  h+=[...m.keys()].sort((a,b)=>g=="andar"?andarOrd(a)-andarOrd(b):cmp(a,b)).map(k=>`<h3>${esc(k)} (${m.get(k).length})</h3>`+tableOf(m.get(k).sort((a,b)=>cmp(a.id,b.id)))).join("")}
+ $("#report").innerHTML=h}
+$("#rPrint").onclick=()=>{tab("rel");print()};
+$("#rCsv").onclick=()=>{const q=v=>'"'+String(v||"").replace(/"/g,'""')+'"',csv="\uFEFF"+[COLS.map(k=>LABEL[k]),...repRows(filtered()).map(d=>COLS.map(k=>d[k]))].map(r=>r.map(q).join(";")).join("\r\n");
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.download=`relatorio-aps-${rType}-${new Date().toISOString().slice(0,10)}.csv`;a.click()};
+
+/* ---- geral ---- */
+function tab(t){$$(".tab").forEach(b=>b.classList.toggle("on",b.dataset.t==t));["planta","lista","rel"].forEach(x=>$("#t-"+x).hidden=x!=t)}
+$(".tabs").onclick=e=>{const b=e.target.closest(".tab");if(b)tab(b.dataset.t)};
+["#q","#fPredio","#fAndar","#fLocal","#fSemId","#fSemMac","#fSemPos"].forEach(s=>$(s).addEventListener("input",()=>{mode=null;render()}));
+$("#clear").onclick=()=>{$("#q").value="";["#fPredio","#fAndar","#fLocal"].forEach(s=>$(s).value="");["#fSemId","#fSemMac","#fSemPos"].forEach(s=>$(s).checked=false);render()};
+$("#zi").onclick=()=>{zoom=Math.min(4,zoom+.25);renderPlan(filtered())};$("#zo").onclick=()=>{zoom=Math.max(.5,zoom-.25);renderPlan(filtered())};$("#zr").onclick=()=>{zoom=1;renderPlan(filtered())};
+$("#refresh").onclick=()=>load(true);
+const hashAp=()=>{const m=location.hash.match(/ap=([^&]+)/);if(m)goAP(decodeURIComponent(m[1]))};
+addEventListener("hashchange",hashAp);
+if(CONFIG.API_URL&&!key)askKey();else load().then(hashAp);
+setInterval(()=>{if(!document.hidden&&!$("dialog[open]")&&key||!CONFIG.API_URL&&!document.hidden)load()},CONFIG.POLL_S*1000);
+</script>
+</body>
+</html>
