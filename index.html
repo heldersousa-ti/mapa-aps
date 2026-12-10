@@ -201,20 +201,20 @@ function renderFloors(f){const m=new Map();f.forEach(d=>m.set(d.andar,(m.get(d.a
  $("#floors").innerHTML=ks.length?ks.map(k=>`<button class="floor ${k==floor?"on":""}" data-k="${esc(k)}">${esc(k)} (${m.get(k)})</button>`).join(""):'<div class="empty">Nenhum AP com esses filtros.</div>'}
 $("#floors").onclick=e=>{const b=e.target.closest(".floor");if(b){floor=b.dataset.k;mode=null;render()}};
 
-let pdfCache={},drawTok=0,curUrl="";
+let pdfCache={},drawTok=0,curUrl="",planMsg="",planErr="";
 async function drawPdf(url,cv){const tok=++drawTok,ctx=cv.getContext("2d");
  try{pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
   const doc=await(pdfCache[url]=pdfCache[url]||pdfjsLib.getDocument(url).promise),pg=await doc.getPage(1),vp=pg.getViewport({scale:2});
   if(tok!=drawTok)return true;cv.width=vp.width;cv.height=vp.height;await pg.render({canvasContext:ctx,viewport:vp}).promise;return true}
- catch(e){delete pdfCache[url];cv.width=1800;cv.height=1272;ctx.fillStyle="#fff";ctx.fillRect(0,0,1800,1272);ctx.fillStyle="#8a96a6";ctx.font="34px sans-serif";ctx.textAlign="center";ctx.fillText("Planta não encontrada: "+url.split("/").pop(),900,636);return false}}
+ catch(e){delete pdfCache[url];planErr=(e&&(e.message||e.name))||String(e);cv.width=1800;cv.height=1272;ctx.fillStyle="#fff";ctx.fillRect(0,0,1800,1272);ctx.fillStyle="#8a96a6";ctx.font="34px sans-serif";ctx.textAlign="center";ctx.fillText("Planta não encontrada: "+url.split("/").pop(),900,636);return false}}
 async function renderPlan(f){const st=$("#stage");if(!floor){st.innerHTML="";return}
  const aps_=f.filter(d=>d.andar==floor),url=CONFIG.PLANTAS_DIR+planFile(floor);
  if(url!==curUrl||!st.querySelector("canvas")){curUrl=url;st.innerHTML='<canvas></canvas><div class="mks"></div>';const ok=await drawPdf(url,st.querySelector("canvas"));
-  $("#planHint").textContent=ok?"":`Coloque o PDF em "${url}" para exibir a planta.`}
+  planMsg=ok?"":`Não foi possível abrir "${url}" (${planErr}). Confira se o PDF está na pasta "plantas" do GitHub com esse nome exato. `}
  st.style.width=zoom*100+"%";
  st.querySelector(".mks").innerHTML=aps_.filter(hasPos).map(d=>`<button class="mk ${semId(d)?"sn":""} ${sel==d.ponto?"sel":""}" style="left:${pos[d.ponto].x}%;top:${pos[d.ponto].y}%" data-p="${esc(d.ponto)}" title="${esc(d.id||"S/N")} · ${esc(d.local)}" aria-label="AP ${esc(d.id||d.ponto)}"></button>`).join("");
  const n=aps_.filter(d=>!hasPos(d)).length;
- $("#planHint").textContent+=(n?` ${n} AP(s) deste andar sem posição na planta.`:"")+(mode?" Clique na planta para posicionar o AP "+mode.ponto+".":"");
+ $("#planHint").textContent=planMsg+(n?` ${n} AP(s) deste andar sem posição na planta.`:"")+(mode?" Clique na planta para posicionar o AP "+mode.ponto+".":"");
  renderDetail()}
 $("#stage").onclick=async e=>{const b=e.target.closest(".mk");
  if(b&&!mode){sel=b.dataset.p;renderPlan(filtered());return}
