@@ -133,7 +133,7 @@ dialog::backdrop{background:#0008}dialog h3{margin-top:0;color:var(--brand)}
 <script>
 /* ====== CONFIGURAÇÃO ======
  API_URL: endereço do Apps Script publicado (passo a passo no guia). Vazio = modo leitura com aps.csv e posicoes.csv. */
-const CONFIG=Object.assign({API_URL:"",PLANTAS_DIR:"plantas/",POLL_S:15},window.CONFIG_USER||{}); /* o endereço fica no arquivo config.js */
+const CONFIG=Object.assign({API_URL:"https://script.google.com/macros/s/AKfycbxqC5ohdlNsI0WngsjgMX__nTZPaizyWktNkQanfs3r79nJclS32hrYN1Cocl4oXSlY/exec",PLANTAS_DIR:"plantas/",POLL_S:15},window.CONFIG_USER||{}); /* o endereço fica no arquivo config.js */
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const COLS=["ponto","id","predio","andar","local","mac"];
