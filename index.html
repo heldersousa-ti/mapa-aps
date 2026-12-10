@@ -132,7 +132,7 @@ dialog::backdrop{background:#0008}dialog h3{margin-top:0;color:var(--brand)}
 <script>
 /* ====== CONFIGURAÇÃO ======
  API_URL: endereço do Apps Script publicado (passo a passo no guia). Vazio = modo leitura com aps.csv e posicoes.csv. */
-const CONFIG={API_URL:"https://script.google.com/macros/s/AKfycbxqC5ohdlNsI0WngsjgMX__nTZPaizyWktNkQanfs3r79nJclS32hrYN1Cocl4oXSlY/exec",PLANTAS_DIR:"plantas/",POLL_S:15};
+const CONFIG={API_URL:"",PLANTAS_DIR:"plantas/",POLL_S:15};
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const COLS=["ponto","id","predio","andar","local","mac"];
@@ -161,8 +161,11 @@ async function fetchData(){
   const pp={};parseCSV(p).forEach(r=>pp[r[0]]={x:+r[1],y:+r[2]});
   return{aps:parseCSV(a).map(r=>({ponto:r[0],id:r[1],predio:r[2],andar:r[3],local:r[4],mac:r[5]})),pos:pp}}
  const r=await fetch(`${CONFIG.API_URL}?chave=${encodeURIComponent(key)}&t=${Date.now()}`);return r.json()}
+/* unifica grafias: "1°", "1º", "1o" -> "1º"; "Modulo"/"Módulo" -> primeira grafia encontrada */
+function normAps(l){const seen={};l.forEach(a=>{const n=parseInt(a.andar);a.andar=/T[ÉE]RREO/i.test(a.andar)?"Térreo":n?n+"º":(a.andar||"").trim();
+ a.predio=(a.predio||"").trim();const k=norm(a.predio);a.predio=seen[k]||(seen[k]=a.predio);a.local=(a.local||"").trim()})}
 async function load(manual){
- try{const d=await fetchData();
+ try{const d=await fetchData();if(d.aps)normAps(d.aps);
   if(d.erro){if(d.erro=="senha"){askKey("Senha incorreta.");return}throw 0}
   const s=JSON.stringify(d);
   if(s!==raw){const first=raw==="";raw=s;aps=d.aps;pos=d.pos;fillFilters();render();if(!first&&!manual)toast("Dados atualizados pela planilha")}
