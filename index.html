@@ -44,7 +44,7 @@ button:hover{border-color:var(--accent)}
 .viewer{border:1px solid var(--line);border-radius:var(--r);overflow:auto;max-height:72vh;background:#e8edf4}
 .stage{position:relative;width:100%}.stage canvas{width:100%;display:block;background:#fff}
 .mk{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px #0007;padding:0;background:var(--accent)}
-.mk.sn{background:var(--warn)}.mk.off{background:#6b7280}
+.mk.sn{background:var(--warn)}.mk.off{background:#6b7280}.mk.man{background:#7c3aed}
 .mk.sel{width:28px;height:28px;margin:-14px 0 0 -14px;z-index:5;background:var(--off);animation:pulse 1.4s ease-out 3}
 @keyframes pulse{0%{box-shadow:0 0 0 0 #d6403acc}100%{box-shadow:0 0 0 24px #d6403a00}}
 @media(prefers-reduced-motion:reduce){.mk.sel{animation:none}}
@@ -103,7 +103,7 @@ dialog::backdrop{background:#0008}dialog h3{margin-top:0;color:var(--brand)}
     <div class="plan-wrap">
       <div>
         <div class="tools noprint"><button id="zo">−</button><button id="zi">+</button><button id="zr">Ajustar</button>
-          <span class="hint" style="margin:0 0 0 8px"><span style="color:var(--accent)">●</span> com ID &nbsp;<span style="color:var(--warn)">●</span> sem ID (S/N) &nbsp;<span style="color:#6b7280">●</span> inativo/manutenção &nbsp;<span style="color:var(--off)">●</span> selecionado</span></div>
+          <span class="hint" style="margin:0 0 0 8px"><span style="color:var(--accent)">●</span> com ID &nbsp;<span style="color:var(--warn)">●</span> sem ID (S/N) &nbsp;<span style="color:#6b7280">●</span> inativo &nbsp;<span style="color:#7c3aed">●</span> em manutenção &nbsp;<span style="color:var(--off)">●</span> selecionado</span></div>
         <div class="viewer"><div class="stage" id="stage"></div></div>
         <p class="hint" id="planHint"></p>
       </div>
@@ -127,7 +127,8 @@ dialog::backdrop{background:#0008}dialog h3{margin-top:0;color:var(--brand)}
   <label for="aAndar">Andar</label><input type="text" id="aAndar" list="dlAndar"><datalist id="dlAndar"></datalist>
   <label for="aLocal">Localização</label><input type="text" id="aLocal">
   <label for="aHack">Localização Hack</label><input type="text" id="aHack">
-  <label for="aStatus">Status</label><input type="text" id="aStatus" list="dlStatus"><datalist id="dlStatus"></datalist>
+  <label for="aStatus">Status</label><select id="aStatus"></select>
+  <label for="aPorta">Porta do switch</label><input type="text" id="aPorta" placeholder="Ex.: Gi1/0/12">
   <label for="aMac">MAC</label><input type="text" id="aMac" placeholder="AA:BB:CC:DD:EE:FF">
   <p class="hint" id="aHint"></p>
   <div class="row"><button id="aCancel">Cancelar</button><button class="btn" id="aOk">Salvar</button></div></dialog>
@@ -140,8 +141,10 @@ dialog::backdrop{background:#0008}dialog h3{margin-top:0;color:var(--brand)}
 const CONFIG=Object.assign({API_URL:"",PLANTAS_DIR:"plantas/",POLL_S:15},window.CONFIG_USER||{}); /* o endereço fica no arquivo config.js */
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const COLS=["ponto","id","predio","andar","local","hack","mac","status"];
-const LABEL={ponto:"Ponto",id:"ID",predio:"Prédio",andar:"Andar",local:"Localização",hack:"Localização Hack",mac:"MAC",status:"Status"};
+const STATUS_OPC=["Ativo","Inativo","Em manutenção"];
+const stCls=d=>/INATIV|OFFLINE|DEFEIT|DESATIV/.test(norm(d.status))?"off":/MANUT/.test(norm(d.status))?"man":"";
+const COLS=["ponto","id","predio","andar","local","hack","mac","porta","status"];
+const LABEL={ponto:"Ponto",id:"ID",predio:"Prédio",andar:"Andar",local:"Localização",hack:"Localização Hack",mac:"MAC",porta:"Porta",status:"Status"};
 let aps=[],pos={},raw="",floor=null,sel=null,zoom=1,sortK="ponto",sortD=1,rType="geral",key=localStorage.getItem("unifan_chave")||"",mode=null,editing=null;
 const canWrite=()=>!!CONFIG.API_URL&&!!key;
 const norm=s=>(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z0-9]/g,"");
@@ -169,7 +172,7 @@ async function fetchData(){
  const r=await fetch(`${CONFIG.API_URL}?chave=${encodeURIComponent(key)}&t=${Date.now()}`);return r.json()}
 /* unifica grafias: "1°", "1º", "1o" -> "1º"; "Modulo"/"Módulo" -> primeira grafia encontrada */
 function normAps(l){const seen={};l.forEach(a=>{const n=parseInt(a.andar);a.andar=/T[ÉE]RREO/i.test(a.andar)?"Térreo":n?n+"º":(a.andar||"").trim();
- a.predio=(a.predio||"").trim();const k=norm(a.predio);a.predio=seen[k]||(seen[k]=a.predio);a.local=(a.local||"").trim();a.hack=(a.hack||"").trim();a.status=(a.status||"").trim()})}
+ a.predio=(a.predio||"").trim();const k=norm(a.predio);a.predio=seen[k]||(seen[k]=a.predio);a.local=(a.local||"").trim();a.hack=(a.hack||"").trim();a.porta=(a.porta||"").trim();a.status=(a.status||"").trim()})}
 async function load(manual){
  try{const d=await fetchData();if(d.aps)normAps(d.aps);if(d.pos){const n={};for(const k in d.pos)n[k.trim().toUpperCase()]=d.pos[k];d.pos=n}
   if(d.erro){if(d.erro=="senha"){askKey("Senha incorreta.");return}throw 0}
@@ -187,8 +190,8 @@ $("#kIn").onkeydown=e=>{if(e.key=="Enter")$("#kOk").click()};
 /* ---- filtros ---- */
 const uniq=k=>[...new Set(aps.map(d=>d[k]).filter(Boolean))].sort((a,b)=>k=="andar"?andarOrd(a)-andarOrd(b):cmp(a,b));
 function fillSel(id,k,all){const s=$(id),v=s.value;s.innerHTML=`<option value="">${all}</option>`+uniq(k).map(x=>`<option>${esc(x)}</option>`).join("");s.value=v}
-function fillFilters(){fillSel("#fPredio","predio","Todos os prédios");fillSel("#fAndar","andar","Todos os andares");fillSel("#fLocal","local","Todas as localizações");fillSel("#fHack","hack","Todas (Hack)");fillSel("#fStatus","status","Todos os status");
- $("#dlPredio").innerHTML=uniq("predio").map(x=>`<option>${esc(x)}`).join("");$("#dlStatus").innerHTML=uniq("status").map(x=>`<option>${esc(x)}`).join("");$("#dlAndar").innerHTML=uniq("andar").map(x=>`<option>${esc(x)}`).join("")}
+function fillFilters(){fillSel("#fPredio","predio","Todos os prédios");fillSel("#fAndar","andar","Todos os andares");fillSel("#fLocal","local","Todas as localizações");fillSel("#fHack","hack","Todas (Hack)");{const f=$("#fStatus"),v=f.value;f.innerHTML='<option value="">Todos os status</option>'+[...new Set([...STATUS_OPC,...uniq("status")])].map(x=>`<option>${esc(x)}</option>`).join("");f.value=v}
+ $("#dlPredio").innerHTML=uniq("predio").map(x=>`<option>${esc(x)}`).join("");$("#dlAndar").innerHTML=uniq("andar").map(x=>`<option>${esc(x)}`).join("")}
 function filtered(){const q=norm($("#q").value),p=$("#fPredio").value,a=$("#fAndar").value,l=$("#fLocal").value,hk=$("#fHack").value,stt=$("#fStatus").value,si=$("#fSemId").checked,sm=$("#fSemMac").checked,sp=$("#fSemPos").checked;
  return aps.filter(d=>(!p||d.predio==p)&&(!a||d.andar==a)&&(!l||d.local==l)&&(!hk||d.hack==hk)&&(!stt||d.status==stt)&&(!si||semId(d))&&(!sm||!d.mac)&&(!sp||!hasPos(d))&&(!q||norm(COLS.map(k=>d[k]).join(" ")).includes(q)))}
 
@@ -217,7 +220,7 @@ async function renderPlan(f){const st=$("#stage");if(!floor){st.innerHTML="";ret
  if(url!==curUrl||!st.querySelector("canvas")){curUrl=url;st.innerHTML='<canvas></canvas><div class="mks"></div>';const ok=await drawPdf(url,st.querySelector("canvas"));
   planMsg=ok?"":`Não foi possível abrir "${url}" (${planErr}). Confira se o PDF está na pasta "plantas" do GitHub com esse nome exato. `}
  st.style.width=zoom*100+"%";
- st.querySelector(".mks").innerHTML=aps_.filter(hasPos).map(d=>`<button class="mk ${semId(d)?"sn":""} ${/INATIV|OFFLINE|DEFEIT|MANUT|DESATIV/i.test(norm(d.status))?"off":""} ${sel==d.ponto?"sel":""}" style="left:${pos[pk(d)].x}%;top:${pos[pk(d)].y}%" data-p="${esc(d.ponto)}" title="${esc(d.id||"S/N")} · ${esc(d.local)}" aria-label="AP ${esc(d.id||d.ponto)}"></button>`).join("");
+ st.querySelector(".mks").innerHTML=aps_.filter(hasPos).map(d=>`<button class="mk ${semId(d)?"sn":""} ${stCls(d)} ${sel==d.ponto?"sel":""}" style="left:${pos[pk(d)].x}%;top:${pos[pk(d)].y}%" data-p="${esc(d.ponto)}" title="${esc(d.id||"S/N")} · ${esc(d.local)}" aria-label="AP ${esc(d.id||d.ponto)}"></button>`).join("");
  const n=aps_.filter(d=>!hasPos(d)).length;
  $("#planHint").textContent=planMsg+(n?` ${n} AP(s) deste andar sem posição na planta.`:"")+(mode?" Clique na planta para posicionar o AP "+mode.ponto+".":"");
  renderDetail()}
@@ -237,10 +240,10 @@ $("#dCancel").onclick=()=>$("#dlgDel").close();
 
 /* ---- cadastro ---- */
 function openAp(d){editing=d||null;$("#apTitle").textContent=d?"Editar AP "+d.ponto:"Novo AP";
- $("#aId").value=d?.id||"";$("#aPredio").value=d?.predio||$("#fPredio").value||"";$("#aAndar").value=d?.andar||floor||"";$("#aLocal").value=d?.local||"";$("#aMac").value=d?.mac||"";$("#aHack").value=d?.hack||"";$("#aStatus").value=d?.status||"";
+ $("#aId").value=d?.id||"";$("#aPredio").value=d?.predio||$("#fPredio").value||"";$("#aAndar").value=d?.andar||floor||"";$("#aLocal").value=d?.local||"";$("#aMac").value=d?.mac||"";$("#aHack").value=d?.hack||"";$("#aPorta").value=d?.porta||"";{const st=d?d.status:"Ativo";$("#aStatus").innerHTML=[...new Set([...STATUS_OPC,...(st?[st]:[])])].map(x=>`<option>${esc(x)}</option>`).join("");$("#aStatus").value=st||"Ativo"}
  $("#aHint").textContent=d?"":"Depois de salvar, clique na planta para posicionar o AP.";$("#dlgAp").showModal()}
 $("#add").onclick=()=>openAp(null);$("#aCancel").onclick=()=>$("#dlgAp").close();
-$("#aOk").onclick=async()=>{const body={acao:"salvar",ponto:editing?.ponto,id:$("#aId").value.trim(),predio:$("#aPredio").value.trim(),andar:$("#aAndar").value.trim(),local:$("#aLocal").value.trim(),mac:$("#aMac").value.trim().toUpperCase(),hack:$("#aHack").value.trim(),status:$("#aStatus").value.trim()};
+$("#aOk").onclick=async()=>{const body={acao:"salvar",ponto:editing?.ponto,id:$("#aId").value.trim(),predio:$("#aPredio").value.trim(),andar:$("#aAndar").value.trim(),local:$("#aLocal").value.trim(),mac:$("#aMac").value.trim().toUpperCase(),hack:$("#aHack").value.trim(),porta:$("#aPorta").value.trim(),status:$("#aStatus").value};
  if(!body.predio||!body.andar){toast("Informe prédio e andar");return}
  $("#dlgAp").close();const d=await api(body);if(d){sel=d.ponto;if(body.andar)floor=body.andar;toast("Salvo na planilha");if(!editing){mode={ponto:d.ponto};render();toast("Agora clique na planta para posicionar o AP")}}};
 $("#edit").onchange=()=>{if(CONFIG.API_URL&&!key&&$("#edit").checked)askKey();mode=null;render()};
